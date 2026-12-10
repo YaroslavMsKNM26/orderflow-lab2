@@ -42,4 +42,12 @@ public class LoyaltyTests
 
         points.Should().Be(0, "9.99 is less than one step of 10.00");
     }
+
+    [Fact]
+    public void A_VIP_earns_twice_the_points()
+    {
+        int points = Loyalty.PointsFor(QuoteWithNet(1080.00m), CustomerTier.VIP, promoApplied: false, Policy.Loyalty);
+
+        points.Should().Be(216, "108 full steps × the VIP multiplier 2");
+    }
 }
