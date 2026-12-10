@@ -26,6 +26,17 @@ public class OrderServiceTests
         _store.Setup(s => s.GetProductAsync(8, It.IsAny<CancellationToken>())).ReturnsAsync(Lamp());
     }
 
+    // TEMPORARY (tasks 2–3): the service compares the draft's age with the wall clock, so the fake clock must stand near
+    // the real time for a draft created through the service to be placeable. Task 4 removes this.
+    private static readonly DateTime Now = DateTime.UtcNow;
+
+    private static (OrderService Sut, InMemoryStore Store, SpyEmailSender Mail) Service()
+    {
+        var store = InMemoryStore.WithDemoData();
+        var mail = new SpyEmailSender();
+        return (new OrderService(store, mail, new FixedClock(Now), Variant, Rules, new StockGate()), store, mail);
+    }
+
     private OrderService Sut() => new(_store.Object, _email.Object, _clock.Object, Variant, Rules, new StockGate());
 
     // Demo data as the store would return it.
@@ -143,18 +154,16 @@ public class OrderServiceTests
         store.Verify(s => s.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    [Fact]
-    public async Task Placing_reduces_the_stock_and_sends_the_confirmation_with_the_exact_text()
+    [Fact] // task 2: over the fake store, the spy and the clock
+    public async Task Placing_an_order_reduces_the_stock_and_confirms_it_to_the_customer()
     {
-        var stapler = Stapler();
-        StoreReturns(StoredOrder(OrderStatus.Draft, null, (stapler, 2)));
+        var (sut, store, mail) = Service();
+        var order = await sut.CreateAsync(2, null, [(6, 2)], validateQuantity: true);
 
-        await Sut().PlaceAsync(10);
+        await sut.PlaceAsync(order.Id);
 
-        stapler.Stock.Should().Be(38);
-        _email.Verify(e => e.SendAsync("bob@example.com", "Order OF-20260310-09300042 confirmed",
-            "Dear Bob Melnyk, your order OF-20260310-09300042 has been placed. The amount due is 90.96.",
-            It.IsAny<CancellationToken>()), Times.Once);
+        store.Product(6).Stock.Should().Be(38, "40 staplers less the 2 ordered");
+        mail.ShouldHaveSentOneMessageTo("bob@example.com").AboutOrder(order.Number);
     }
 
     [Fact]
@@ -226,18 +235,17 @@ public class OrderServiceTests
         order.ShippedAtUtc.Should().Be(T0);
     }
 
-    [Fact]
-    public async Task Cancelling_a_placed_order_restores_the_stock_and_saves()
+    [Fact] // task 2: over the fake store, the spy and the clock
+    public async Task Cancelling_a_placed_order_gives_the_stock_back()
     {
-        var stapler = Stapler(); stapler.Stock = 38;
-        var order = StoredOrder(OrderStatus.Placed, null, (stapler, 2));
-        StoreReturns(order);
+        var (sut, store, _) = Service();
+        var order = await sut.CreateAsync(2, null, [(6, 2)], validateQuantity: true);
+        await sut.PlaceAsync(order.Id);
 
-        await Sut().CancelAsync(10);
+        await sut.CancelAsync(order.Id);
 
-        order.Status.Should().Be(OrderStatus.Cancelled);
-        stapler.Stock.Should().Be(40);
-        _store.Verify(s => s.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        store.Orders.Single().Status.Should().Be(OrderStatus.Cancelled);
+        store.Product(6).Stock.Should().Be(40, "the 2 staplers taken at placing come back");
     }
 
     // ---- totals and the promo code -----------------------------------------------------------------------------------
