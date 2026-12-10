@@ -1,3 +1,4 @@
+using FluentAssertions;
 using OrderFlow.Domain;
 
 namespace OrderFlow.Domain.Tests;
@@ -33,7 +34,7 @@ public class PricingTests
     {
         var rate = Pricing.DiscountRate(subtotal, tier, promoApplies: false, new PricingRules());
 
-        Assert.Equal(expectedRate, rate);
+        rate.Should().Be(expectedRate, "the rate applies only to a subtotal strictly over 1000.00");
     }
 
     [Fact]
@@ -41,7 +42,7 @@ public class PricingTests
     {
         var rate = Pricing.DiscountRate(1200m, CustomerTier.VIP, promoApplies: true, new PricingRules());
 
-        Assert.Equal(0.20m, rate);
+        rate.Should().Be(0.20m, "the VIP rate 0.15 and the promo rate 0.05 add up");
     }
 
     // Shipping by amount: the free-shipping threshold itself and the smallest amount over it.
@@ -56,7 +57,7 @@ public class PricingTests
     {
         var shipping = Pricing.ShippingFor(amount, new PricingRules());
 
-        Assert.Equal(expectedShipping, shipping);
+        shipping.Should().Be(expectedShipping, "shipping is a flat 50 and free only over 2000.00");
     }
 
     // Whole orders: the lines are objects, so they come from a static member rather than [InlineData].
@@ -83,7 +84,7 @@ public class PricingTests
 
         var totals = Pricing.Calculate(lines, tier, promo, new PricingRules());
 
-        Assert.Equal(expected, totals);
+        totals.Should().BeEquivalentTo(expected, o => o.ComparingByMembers<OrderTotals>(), "net = subtotal − discount, VAT = 20 % of net + shipping, total = net + shipping + VAT");
     }
 
     [Fact]
@@ -94,6 +95,6 @@ public class PricingTests
 
         var subtotal = Pricing.Subtotal(lines);
 
-        Assert.Equal(1200.10m, subtotal);
+        subtotal.Should().Be(1200.10m, "the added paper clip costs 0.10");
     }
 }
