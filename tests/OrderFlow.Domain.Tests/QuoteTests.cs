@@ -248,6 +248,16 @@ public class QuoteTests
         quote.Should().BeEquivalentTo(new Quote(5214.20m, 1042.84m, 4171.36m, 3, 0m, 834.27m, 5005.63m), o => o.ComparingByMembers<Quote>());
     }
 
+    // ---------- Coverage ----------
+
+    [Fact] // C1: found by coverage; the policy says nothing about a missing list of lines
+    public void A_missing_list_of_lines_is_a_programming_error()
+    {
+        var act = () => Quoting.Calculate(null!, CustomerTier.Regular, null, false, Policy.Rules);
+
+        act.Should().Throw<ArgumentNullException>().WithParameterName("lines");
+    }
+
     // ---------- Experience ----------
 
     [Fact] // E1
