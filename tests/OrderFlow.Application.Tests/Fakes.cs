@@ -62,6 +62,11 @@ public sealed class InMemoryStore : IOrderFlowStore
                                           && o.PlacedAtUtc != null && o.PlacedAtUtc < placedBeforeUtc
                                           && o.Status != OrderStatus.Cancelled));
 
+    /// <summary>The same reading as EfStore: paid, no consignment yet, oldest payment first, then by id.</summary>
+    public Task<List<Order>> OrdersAwaitingDispatchAsync(CancellationToken ct = default) =>
+        Task.FromResult(Orders.Where(o => o.Status == OrderStatus.Paid && o.Shipment is null)
+            .OrderBy(o => o.PaidAtUtc).ThenBy(o => o.Id).ToList());
+
     /// <summary>Gives the order an id, as the database does when the order is saved.</summary>
     public void Add(Order order)
     {

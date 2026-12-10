@@ -13,6 +13,9 @@ public interface IOrderFlowStore
     Task<(List<Order> Items, int Total)> SearchOrdersAsync(
         int? customerId, string? q, bool caseSensitive, int page, int pageSize, CancellationToken ct = default);
     Task<int> CountPlacedOrdersAsync(int customerId, int excludingOrderId, DateTime placedBeforeUtc, CancellationToken ct = default);
+
+    /// <summary>The paid orders that have no consignment yet, oldest payment first (release 1.6, the dispatch queue).</summary>
+    Task<List<Order>> OrdersAwaitingDispatchAsync(CancellationToken ct = default);
     void Add(Order order);
     Task SaveChangesAsync(CancellationToken ct = default);
 
@@ -23,6 +26,18 @@ public interface IOrderFlowStore
 public interface IEmailSender
 {
     Task SendAsync(string to, string subject, string body, CancellationToken ct = default);
+}
+
+/// <summary>What the carrier is asked to collect: in business words, no HTTP.</summary>
+public sealed record CarrierConsignment(string Reference, int Parcels, string ServiceLevel, string Name, string Address);
+
+/// <summary>What the carrier answers: the tracking number of the consignment.</summary>
+public sealed record CarrierBooking(string TrackingNumber, string Reference);
+
+/// <summary>The carrier's booking service: the one unmanaged dependency of the dispatch step.</summary>
+public interface ICarrierGateway
+{
+    Task<CarrierBooking> BookAsync(CarrierConsignment consignment, CancellationToken ct = default);
 }
 
 public interface IClock

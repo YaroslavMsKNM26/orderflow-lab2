@@ -36,7 +36,8 @@ builder.Services.AddSingleton<CarrierSandbox>();                            // r
 var carrierUrl = Environment.GetEnvironmentVariable("ORDERFLOW_CARRIER_URL")
                  ?? builder.Configuration["Carrier:BaseUrl"]
                  ?? (builder.Configuration["Urls"] ?? "http://localhost:5000").Split(';')[0].TrimEnd('/') + "/carrier/";
-builder.Services.AddHttpClient<DispatchService>(c => c.BaseAddress = new Uri(carrierUrl));
+builder.Services.AddHttpClient<ICarrierGateway, HttpCarrierGateway>(c => c.BaseAddress = new Uri(carrierUrl));
+builder.Services.AddScoped<DispatchService>();
 
 builder.Services.AddRazorPages();
 builder.Services.AddEndpointsApiExplorer();

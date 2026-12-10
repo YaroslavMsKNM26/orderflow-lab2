@@ -58,6 +58,12 @@ public sealed class EfStore(OrderFlowDbContext db, PricingRules rules, VariantOp
                                   && o.PlacedAtUtc != null && o.PlacedAtUtc < placedBeforeUtc
                                   && o.Status != OrderStatus.Cancelled, ct);
 
+    public Task<List<Order>> OrdersAwaitingDispatchAsync(CancellationToken ct = default) =>
+        db.Orders.Include(o => o.Customer).Include(o => o.Lines).Include(o => o.Invoice).Include(o => o.Shipment)
+            .Where(o => o.Status == OrderStatus.Paid && o.Shipment == null)
+            .OrderBy(o => o.PaidAtUtc).ThenBy(o => o.Id)
+            .ToListAsync(ct);
+
     public void Add(Order order) => db.Orders.Add(order);
 
     public Task SaveChangesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
