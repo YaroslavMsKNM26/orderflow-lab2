@@ -55,8 +55,7 @@ public class DispatchIntegrationTests : IntegrationTests
 
         var first = Execute(x => x.DispatchAsync(id));
         var second = Execute(x => x.DispatchAsync(id));
-        var waited = DateTime.UtcNow.AddSeconds(10);
-        while (Carrier.Holding < 2 && DateTime.UtcNow < waited) await Task.Delay(10);
+        await Carrier.TwoBookingsHeld.WaitAsync(TimeSpan.FromSeconds(10));
         Carrier.ReleaseBookings();
         var outcomes = await Task.WhenAll(Outcome(first), Outcome(second));
 

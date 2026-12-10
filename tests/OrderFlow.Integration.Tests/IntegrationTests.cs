@@ -14,8 +14,12 @@ public sealed class CarrierSpy : ICarrierGateway
 {
     private readonly object _lock = new();
     private TaskCompletionSource? _gate;
+    private readonly TaskCompletionSource _twoHeld = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public List<CarrierConsignment> Booked { get; } = new();
     public int Holding { get; private set; }
+
+    /// <summary>Completes when two bookings are being held: no polling, no wall clock in the test.</summary>
+    public Task TwoBookingsHeld => _twoHeld.Task;
 
     public void HoldBookings() => _gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
     public void ReleaseBookings() => _gate?.TrySetResult();
@@ -26,7 +30,7 @@ public sealed class CarrierSpy : ICarrierGateway
         lock (_lock) { Booked.Add(consignment); n = Booked.Count; }
         if (_gate is { } gate)
         {
-            lock (_lock) Holding++;
+            lock (_lock) { Holding++; if (Holding == 2) _twoHeld.TrySetResult(); }
             await gate.Task;
         }
         return new CarrierBooking($"NP-SPY-{n:D4}", consignment.Reference);
