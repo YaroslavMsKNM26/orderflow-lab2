@@ -41,20 +41,19 @@ public sealed class ReverseChargeVat : VatScheme
 }
 
 /// <summary>
-/// Exports outside the VAT area: zero-rated. Consignments over the customs limit need a customs declaration
-/// before they can be quoted.
+/// Exports outside the VAT area: zero-rated. Consignments over the customs limit need a customs declaration,
+/// which <see cref="NeedsCustomsDeclaration"/> reports.
 /// </summary>
 public sealed class ExportVat(decimal customsLimit = 10_000m) : VatScheme
 {
     public decimal CustomsLimit => customsLimit;
     public override string Name => "Export";
-    public override decimal VatFor(decimal taxable)
-    {
-        if (taxable > customsLimit)
-            throw new ArgumentOutOfRangeException(nameof(taxable), taxable,
-                $"A consignment over {customsLimit:0.00} needs a customs declaration before it can be quoted.");
-        return 0m;
-    }
+    /// <summary>Zero-rated for any amount. Whether a consignment needs a customs declaration is a separate check
+    /// (<see cref="NeedsCustomsDeclaration"/>), not a pre-condition of the VAT: the base contract accepts any amount.</summary>
+    public override decimal VatFor(decimal taxable) => 0m;
+
+    /// <summary>A consignment over the customs limit needs a customs declaration before it ships.</summary>
+    public bool NeedsCustomsDeclaration(decimal taxable) => taxable > customsLimit;
 }
 
 /// <summary>A market with a tax-free allowance per order: VAT is charged on the part of the amount over the allowance.</summary>
@@ -63,5 +62,5 @@ public sealed class AllowanceVat(decimal rate = 0.20m, decimal allowance = 2_000
     public decimal Rate => rate;
     public decimal Allowance => allowance;
     public override string Name => $"VAT {rate * 100:0} % over an allowance of {allowance:0.00}";
-    public override decimal VatFor(decimal taxable) => (taxable - allowance) * rate;
+    public override decimal VatFor(decimal taxable) => Math.Max(0m, taxable - allowance) * rate;
 }
