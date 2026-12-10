@@ -58,4 +58,12 @@ public class LoyaltyTests
 
         points.Should().Be(0, "one benefit at a time: the code earned its rate (Example 1 of the quote policy)");
     }
+
+    [Fact]
+    public void One_order_earns_at_most_500_points()
+    {
+        int points = Loyalty.PointsFor(QuoteWithNet(6000.00m), CustomerTier.Regular, promoApplied: false, Policy.Loyalty);
+
+        points.Should().Be(500, "600 full steps are capped at MaxPoints 500");
+    }
 }
