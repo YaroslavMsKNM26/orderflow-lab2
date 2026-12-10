@@ -66,4 +66,12 @@ public class LoyaltyTests
 
         points.Should().Be(500, "600 full steps are capped at MaxPoints 500");
     }
+
+    [Fact]
+    public void The_cap_applies_after_the_VIP_multiplier()
+    {
+        int points = Loyalty.PointsFor(QuoteWithNet(4171.36m), CustomerTier.VIP, promoApplied: false, Policy.Loyalty);
+
+        points.Should().Be(500, "417 full steps × 2 = 834, capped at 500 (Example 2 of the quote policy)");
+    }
 }
