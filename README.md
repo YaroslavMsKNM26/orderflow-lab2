@@ -1,6 +1,6 @@
 # OrderFlow
 
-A small order-and-invoicing service: web interface, REST API, SQLite database. It is the product under test in the laboratory works of the course *Software Testing, Verification, and Validation*. This is release **1.3**.
+A small order-and-invoicing service: web interface, REST API, SQLite database. It is the product under test in the laboratory works of the course *Software Testing, Verification, and Validation*. This is release **1.4**.
 
 ## Run it
 
@@ -33,7 +33,7 @@ docker run -p 5000:5000 -e ORDERFLOW_VARIANT=<your number> orderflow
 dotnet test
 ```
 
-runs every test project in the solution: the five smoke tests in `tests/OrderFlow.Smoke` and the domain tests in `tests/OrderFlow.Domain.Tests`. To run one project only:
+runs every test project in the solution: the six smoke tests in `tests/OrderFlow.Smoke`, the domain tests in `tests/OrderFlow.Domain.Tests`, and the three suites over the quote engine in `tests/OrderFlow.Quote.SuiteA`, `SuiteB` and `SuiteC`. To run one project only:
 
 ```
 dotnet test tests/OrderFlow.Domain.Tests
@@ -54,14 +54,24 @@ dotnet test tests/OrderFlow.Domain.Tests
 
 - `src/OrderFlow.Api` — web pages and API (ASP.NET Core)
 - `src/OrderFlow.Application`, `src/OrderFlow.Domain`, `src/OrderFlow.Infrastructure` — the layers behind it
-- `tests/OrderFlow.Smoke` — five smoke tests through the web host
-- `tests/OrderFlow.Domain.Tests` — the unit tests of the domain (the pricing tests, reviewed)
+- `tests/OrderFlow.Smoke` — six smoke tests through the web host
+- `tests/OrderFlow.Domain.Tests` — the unit tests of the domain: the pricing tests and the quote tests, both reviewed
+- `tests/OrderFlow.Quote.SuiteA`, `SuiteB`, `SuiteC` — three further suites over the quote engine, by three authors (new in 1.4)
 - `.github/workflows/ci.yml` — the CI workflow
 - `kit/PRODUCT.md` — the product description
 - `kit/QUOTE_POLICY.md` — the specification of the quote policy (new in 1.3)
+- `kit/LOYALTY_POLICY.md` — the specification of the loyalty points, not yet implemented (new in 1.4)
 - `.config/dotnet-tools.json` — the tool manifest: Stryker.NET and ReportGenerator (`dotnet tool restore`)
 - `kit/requests.http` — a request notebook for the API
 - `kit/templates/` — investigation note, bug report, significance table, PROOF report, dashboard; and the Lab 1 templates
+
+## New in 1.4
+
+The six boundary defects reported against the quote engine are fixed. The engine now charges VAT through the **VAT scheme** of the market (`OrderFlow.Domain.VatScheme` and its subclasses in `src/OrderFlow.Domain/Vat.cs`; `QuoteRules.Vat` replaces `QuoteRules.VatRate`). The **quote operation** is live: `POST /api/quote` takes the lines of an intended order and returns the amounts under the policy; it collects the lines in a `Basket` (`src/OrderFlow.Domain/Basket.cs`). The sales department has approved **loyalty points** for quotes, specified in `kit/LOYALTY_POLICY.md` and not yet implemented. The domain test project now holds the reviewed quote tests next to the pricing tests, and three more suites over the quote engine, written by three colleagues, sit in `tests/OrderFlow.Quote.SuiteA`, `SuiteB` and `SuiteC`; run one with
+
+```
+dotnet test tests/OrderFlow.Quote.SuiteA
+```
 
 ## New in 1.3
 

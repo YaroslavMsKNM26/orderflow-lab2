@@ -60,6 +60,17 @@ public class SmokeTests : IClassFixture<OrderFlowFactory>
     }
 
     [Fact]
+    public async Task Intended_order_can_be_quoted()
+    {
+        var client = await LoggedInAsync("bob");
+        var response = await client.PostAsJsonAsync("/api/quote",
+            new { promoCode = (string?)null, lines = new[] { new { productId = 6, quantity = 2 } } });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var quote = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(quote.GetProperty("total").GetDecimal() > 0);
+    }
+
+    [Fact]
     public async Task Unknown_order_returns_404()
     {
         var client = await LoggedInAsync("manager");

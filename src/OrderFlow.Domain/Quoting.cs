@@ -1,6 +1,6 @@
 namespace OrderFlow.Domain;
 
-/// <summary>Parameters of the commercial policy applied to quotes (release 1.3). The rules are in kit/QUOTE_POLICY.md.</summary>
+/// <summary>Parameters of the commercial policy applied to quotes (release 1.3; the VAT scheme since 1.4). The rules are in kit/QUOTE_POLICY.md.</summary>
 public sealed class QuoteRules
 {
     public decimal VolumeThreshold { get; init; } = 1000m;
@@ -14,7 +14,8 @@ public sealed class QuoteRules
     public int ParcelSize { get; init; } = 20;
     public decimal ParcelRate { get; init; } = 50m;
     public decimal FreeShippingThreshold { get; init; } = 2000m;
-    public decimal VatRate { get; init; } = 0.20m;
+    /// <summary>The VAT scheme of the market (release 1.4). The home market uses the standard scheme at 20 %.</summary>
+    public VatScheme Vat { get; init; } = new StandardVat(0.20m);
     public int MaxQuantity { get; init; } = 100;
 }
 
@@ -42,7 +43,7 @@ public static class Quoting
         decimal net = subtotal - discount;
         int parcels = Parcels(lines.Sum(l => l.Quantity), r);
         decimal shipping = ShippingFor(net, parcels, r);
-        decimal vat = Round((net + shipping) * r.VatRate);
+        decimal vat = Round(r.Vat.VatFor(net + shipping));
         return new Quote(subtotal, discount, net, parcels, shipping, vat, net + shipping + vat);
     }
 

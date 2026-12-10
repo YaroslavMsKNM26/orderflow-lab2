@@ -12,6 +12,14 @@ public record LoginRequest(string Username, string Password);
 public record LineRequest(int ProductId, int Quantity);
 public record CreateOrderRequest(int? CustomerId, string? PromoCode, List<LineRequest>? Lines);
 public record AddressRequest(string Address, string City, string Country);
+public record QuoteRequest(int? CustomerId, string? PromoCode, List<LineRequest>? Lines);
+public record QuoteDto(List<LineDto> Lines, int Items, decimal Subtotal, decimal Discount, decimal Net, int Parcels,
+    decimal Shipping, decimal Vat, decimal Total)
+{
+    public static QuoteDto From(Basket basket, Quote q) => new(
+        basket.Lines.Select(l => new LineDto(l.ProductId, l.ProductName, l.UnitPrice, l.Quantity, (double)l.LineTotal)).ToList(),
+        basket.ItemCount, q.Subtotal, q.Discount, q.Net, q.Parcels, q.Shipping, q.Vat, q.Total);
+}
 
 public record ProductDto(int Id, string Sku, string Name, decimal Price, int Stock)
 {
@@ -161,6 +169,29 @@ public static class ApiEndpoints
             return Results.Ok(new InvoiceDto(inv.Number, inv.IssuedAtUtc, order.Number, name, address,
                 Lines(order, variant), Totals(order, totals, variant)));
         }).RequireAuthorization().WithSummary("Invoice of a paid or shipped order").AddEndpointFilter<DomainErrorFilter>();
+
+        // Release 1.4 — the quote operation: the amounts an intended order would have under the quote policy.
+        api.MapPost("/quote", async (QuoteRequest req, HttpContext http, IOrderFlowStore store, IClock clock) =>
+        {
+            var me = CurrentUser.From(http.User);
+            int customerId;
+            if (me.IsManager)
+            {
+                if (req.CustomerId is null) return BadRequest("customerId is required.");
+                customerId = req.CustomerId.Value;
+            }
+            else customerId = me.CustomerId!.Value;
+            var customer = await store.GetCustomerAsync(customerId) ?? throw new NotFoundException("Customer not found.");
+            var basket = new Basket();
+            foreach (var l in req.Lines ?? [])
+            {
+                var product = await store.GetProductAsync(l.ProductId) ?? throw new NotFoundException("Product not found.");
+                basket.Add(product, l.Quantity);
+            }
+            bool isFirstOrder = await store.CountPlacedOrdersAsync(customerId, 0, clock.UtcNow) == 0;
+            var quote = basket.QuoteFor(customer.Tier, req.PromoCode, isFirstOrder, new QuoteRules());
+            return Results.Ok(QuoteDto.From(basket, quote));
+        }).RequireAuthorization().WithSummary("Quote an intended order under the quote policy (release 1.4)").AddEndpointFilter<DomainErrorFilter>();
 
         // Release 1.1 — diagnostics
         var diag = app.MapGroup("/api").WithTags("Diagnostics");

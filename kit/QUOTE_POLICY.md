@@ -1,4 +1,4 @@
-# OrderFlow — quote policy (release 1.3)
+# OrderFlow — quote policy (release 1.3, VAT scheme since 1.4)
 
 From release 1.3 OrderFlow can produce a **quote**: the amounts an order would have under the commercial policy below, computed before the order is placed. The quote engine is delivered in this release as a domain component, `OrderFlow.Domain.Quoting`; the web page and the API operation that call it follow in the next release. This document is the specification the sales department approved. It replaces, for quotes only, the discount and shipping paragraphs of the product description; orders keep the old rules until the switch-over.
 
@@ -30,7 +30,7 @@ The engine is parameterised. The sales department sets the parameters per market
 | ParcelSize | The number of items that fit in one parcel | 20 |
 | ParcelRate | The shipping charge per parcel | 50.00 |
 | FreeShippingThreshold | The net amount above which shipping is free | 2,000.00 |
-| VatRate | The VAT rate | 20 % |
+| Vat | The VAT scheme of the market (since release 1.4; a rate before that) | Standard, 20 % |
 | MaxQuantity | The largest quantity accepted on one line | 100 |
 
 ## Rules
@@ -55,7 +55,7 @@ When the promo code earns its rate, the rate is added to the volume rate: a Regu
 
 **7. Shipping.** Shipping is free when the net amount is over FreeShippingThreshold: strictly more than, so a net amount of exactly 2,000.00 still pays shipping. Otherwise shipping is the ParcelRate for every parcel.
 
-**8. VAT and total.** VAT is the VatRate × (net + shipping), rounded to the cent, half a cent up. The total is net + shipping + VAT.
+**8. VAT and total.** VAT is charged on net + shipping under the VAT scheme of the market, rounded to the cent, half a cent up; the home market's scheme is the standard rate of 20 %. The total is net + shipping + VAT.
 
 ## Examples
 

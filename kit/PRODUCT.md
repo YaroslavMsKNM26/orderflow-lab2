@@ -54,3 +54,7 @@ Release 1.2 contains no functional changes. The source now includes a unit-test 
 ## What is new in release 1.3
 
 Release 1.3 contains no visible functional change. It delivers the **quote engine**, the domain component that implements the commercial policy approved for quotes; the policy is specified in `QUOTE_POLICY.md`. The quote page and the API operation follow in the next release. Orders keep the discount and shipping rules above until then.
+
+## What is new in release 1.4
+
+Release 1.4 opens the **quote operation** to integrators: `POST /api/quote` returns the amounts an intended order would have under the quote policy, for the logged-in customer (a manager passes the customer). The six boundary defects reported against the quote engine are fixed. The engine now charges VAT through the **VAT scheme** of the market; the home market keeps the standard rate of 20 %. The sales department has approved **loyalty points** on quotes; the policy is in `LOYALTY_POLICY.md` and the engine for it follows. The quote page follows too.

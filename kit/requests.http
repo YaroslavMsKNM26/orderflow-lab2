@@ -36,6 +36,12 @@ GET {{base}}/api/orders/17
 ###
 GET {{base}}/api/orders/17/invoice
 
+### Quote an intended order under the quote policy (release 1.4; a manager passes customerId)
+POST {{base}}/api/quote
+Content-Type: application/json
+
+{ "promoCode": "WELCOME", "lines": [ { "productId": 12, "quantity": 2 }, { "productId": 10, "quantity": 1 }, { "productId": 6, "quantity": 1 }, { "productId": 1, "quantity": 1 } ] }
+
 ### Create a draft order (a customer orders for themselves; a manager passes customerId)
 POST {{base}}/api/orders
 Content-Type: application/json
