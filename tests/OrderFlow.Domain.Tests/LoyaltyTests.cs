@@ -74,4 +74,12 @@ public class LoyaltyTests
 
         points.Should().Be(500, "417 full steps × 2 = 834, capped at 500 (Example 2 of the quote policy)");
     }
+
+    [Fact]
+    public void A_negative_net_amount_is_an_error_of_the_caller()
+    {
+        var act = () => Loyalty.PointsFor(QuoteWithNet(-0.01m), CustomerTier.Regular, promoApplied: false, Policy.Loyalty);
+
+        act.Should().Throw<ArgumentOutOfRangeException>().WithParameterName("quote");
+    }
 }
