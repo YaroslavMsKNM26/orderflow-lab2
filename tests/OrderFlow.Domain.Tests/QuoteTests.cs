@@ -125,6 +125,18 @@ public class QuoteTests
         applies.Should().Be(expected);
     }
 
+    [Theory] // rewritten from suite A (The_private_code_matcher_ignores_case_and_surrounding_spaces) as a result test
+    [InlineData("welcome")]
+    [InlineData(" WELCOME ")]
+    [InlineData("Welcome")]
+    public void The_promo_code_counts_whatever_its_letter_case_and_surrounding_spaces(string code)
+    {
+        // 150.00 lies inside the class "at least M", away from the boundary, so only the code decides
+        var applies = Quoting.PromoApplies(code, 150.00m, isFirstOrder: true, CustomerTier.Regular, Policy.Rules);
+
+        applies.Should().BeTrue("letter case and spaces around the code do not matter");
+    }
+
     [Fact] // T29
     public void A_regular_first_order_of_1200_with_the_code_earns_15_percent()
     {
