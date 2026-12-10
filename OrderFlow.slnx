@@ -11,5 +11,6 @@
     <Project Path="tests/OrderFlow.Application.Tests/OrderFlow.Application.Tests.csproj" />
     <Project Path="tests/OrderFlow.Quote.SuiteC/OrderFlow.Quote.SuiteC.csproj" />
     <Project Path="tests/OrderFlow.Dispatch.Tests/OrderFlow.Dispatch.Tests.csproj" />
+    <Project Path="tests/OrderFlow.Integration.Tests/OrderFlow.Integration.Tests.csproj" />
   </Folder>
 </Solution>

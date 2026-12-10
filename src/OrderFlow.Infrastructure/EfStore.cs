@@ -66,7 +66,18 @@ public sealed class EfStore(OrderFlowDbContext db, PricingRules rules, VariantOp
 
     public void Add(Order order) => db.Orders.Add(order);
 
-    public Task SaveChangesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
+    public async Task SaveChangesAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException?.Message.Contains("UNIQUE constraint failed: Shipments.OrderId") == true)
+        {
+            // Two dispatches read the order as paid; the database kept the first consignment and refused the second.
+            throw new DomainException("The order has already been dispatched.");
+        }
+    }
 
     public async Task ResetAsync(CancellationToken ct = default)
     {
