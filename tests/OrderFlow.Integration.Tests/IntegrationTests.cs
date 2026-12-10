@@ -70,6 +70,8 @@ public abstract class IntegrationTests
 
     protected static OrderFlowDbContext Context() => NewContext();
 
+    private static int _sequence;
+
     /// <summary>Object Mother: writes an order in its own context and returns its id.</summary>
     protected static async Task<int> CreateOrder(OrderStatus status = OrderStatus.Paid, int customerId = 2, DateTime? paidAtUtc = null,
         DateTime? createdAtUtc = null, params (int ProductId, int Quantity)[] lines)
@@ -78,7 +80,7 @@ public abstract class IntegrationTests
         var created = createdAtUtc ?? Monday10.AddDays(-2);
         var order = new Order
         {
-            Number = $"OF-{created:yyyyMMdd}-{created:HHmmss}{Random.Shared.Next(10, 100)}",
+            Number = $"OF-{created:yyyyMMdd}-{created:HHmmss}{Interlocked.Increment(ref _sequence) % 90 + 10}",
             CustomerId = customerId, Status = status, CreatedAtUtc = created,
             PlacedAtUtc = status >= OrderStatus.Placed ? created.AddMinutes(3) : null,
             PaidAtUtc = status >= OrderStatus.Paid ? paidAtUtc ?? created.AddHours(1) : null,
