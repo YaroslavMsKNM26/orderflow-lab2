@@ -80,11 +80,10 @@ public class PricingTests
     public void An_order_costs_its_subtotal_less_the_discount_plus_shipping_and_VAT(
         string order, List<OrderLine> lines, CustomerTier tier, bool promo, OrderTotals expected)
     {
-        _ = order; // the order's name shows in the test name when the row fails
-
         var totals = Pricing.Calculate(lines, tier, promo, new PricingRules());
 
-        totals.Should().BeEquivalentTo(expected, o => o.ComparingByMembers<OrderTotals>(), "net = subtotal − discount, VAT = 20 % of net + shipping, total = net + shipping + VAT");
+        totals.Should().BeEquivalentTo(expected, o => o.ComparingByMembers<OrderTotals>(),
+            "for the {0} order net = subtotal − discount, VAT = 20 % of net + shipping, total = net + shipping + VAT", order);
     }
 
     [Fact]
