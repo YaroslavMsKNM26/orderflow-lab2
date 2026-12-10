@@ -34,4 +34,12 @@ public class LoyaltyTests
 
         points.Should().Be(expected);
     }
+
+    [Fact]
+    public void Less_than_one_step_earns_nothing()
+    {
+        int points = Loyalty.PointsFor(QuoteWithNet(9.99m), CustomerTier.Regular, promoApplied: false, Policy.Loyalty);
+
+        points.Should().Be(0, "9.99 is less than one step of 10.00");
+    }
 }
