@@ -1,5 +1,6 @@
 # OrderFlow continuous integration.
-# On every push and every pull request: restore, build and run the smoke tests.
+# Completed in Laboratory Work 2: restores, builds and runs every test project in the solution
+# on every push and pull request. Release 1.2 ships it as part of the product.
 name: ci
 
 on:
@@ -18,5 +19,11 @@ jobs:
         run: dotnet restore OrderFlow.slnx
       - name: Build
         run: dotnet build OrderFlow.slnx --no-restore --configuration Release
-      - name: Smoke tests
-        run: dotnet test OrderFlow.slnx --no-build --configuration Release --logger "console;verbosity=normal"
+      - name: Tests
+        run: dotnet test OrderFlow.slnx --no-build --configuration Release --logger "trx;LogFileName=results.trx"
+      - name: Keep the test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: '**/TestResults/*.trx'
