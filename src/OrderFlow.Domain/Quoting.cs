@@ -46,12 +46,14 @@ public static class Quoting
         int parcels = Parcels(lines.Sum(l => l.Quantity), r);
         decimal shipping = ShippingFor(net, parcels, r);
         decimal vat = Round(r.Vat.VatFor(net + shipping));
-        Debug.Assert(discount >= 0m && discount <= subtotal, "the discount lies between zero and the subtotal");
-        Debug.Assert(net == subtotal - discount, "the net amount is the subtotal less the discount");
-        Debug.Assert(shipping >= 0m && vat >= 0m, "shipping and VAT are not negative");
-        decimal total = net + shipping + vat;
-        Debug.Assert(total - vat - shipping == net, "the total is the net amount plus shipping plus VAT");
-        return new Quote(subtotal, discount, net, parcels, shipping, vat, total);
+        var quote = new Quote(subtotal, discount, net, parcels, shipping, vat, net + shipping + vat);
+
+        Debug.Assert(quote.Discount >= 0m && quote.Discount <= quote.Subtotal, "The discount is outside 0..subtotal.");   // post-conditions
+        Debug.Assert(quote.Net == quote.Subtotal - quote.Discount, "Net is not subtotal less discount.");
+        Debug.Assert(quote.Shipping >= 0m, "Shipping is negative.");
+        Debug.Assert(quote.Vat >= 0m, "VAT is negative: the VAT scheme broke its contract.");
+        Debug.Assert(quote.Total == quote.Net + quote.Shipping + quote.Vat, "Total is not net + shipping + VAT.");
+        return quote;
     }
 
     /// <summary>The volume discount rate for a subtotal: the band rate, plus the VIP bonus when a band rate applies.</summary>

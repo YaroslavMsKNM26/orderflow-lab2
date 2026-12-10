@@ -8,6 +8,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/OrderFlow.Smoke/OrderFlow.Smoke.csproj" />
     <Project Path="tests/OrderFlow.Domain.Tests/OrderFlow.Domain.Tests.csproj" />
+    <Project Path="tests/OrderFlow.Application.Tests/OrderFlow.Application.Tests.csproj" />
     <Project Path="tests/OrderFlow.Quote.SuiteA/OrderFlow.Quote.SuiteA.csproj" />
     <Project Path="tests/OrderFlow.Quote.SuiteB/OrderFlow.Quote.SuiteB.csproj" />
     <Project Path="tests/OrderFlow.Quote.SuiteC/OrderFlow.Quote.SuiteC.csproj" />

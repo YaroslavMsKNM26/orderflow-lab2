@@ -2,13 +2,24 @@ using OrderFlow.Domain;
 
 namespace OrderFlow.Application;
 
-public sealed class OrderService(IOrderFlowStore store, IEmailSender email, IClock clock, VariantOptions variant, PricingRules rules,
+/// <summary>
+/// Creates, places, pays, ships and cancels orders. Release 1.5: a draft that is older than thirty days cannot be placed,
+/// and the confirmation e-mail states the amount due. The class is open and the first-order lookup is virtual so that the
+/// unit tests can replace it.
+/// </summary>
+public class OrderService(IOrderFlowStore store, IEmailSender email, IClock clock, VariantOptions variant, PricingRules rules,
     StockGate stockGate)
 {
     public PricingRules Rules => rules;
 
     /// <summary>Time the order-screening step takes before a placed order is confirmed.</summary>
     private static readonly TimeSpan ScreeningDelay = TimeSpan.FromMilliseconds(1200);
+
+    /// <summary>A draft older than this cannot be placed any more (release 1.5).</summary>
+    public static readonly TimeSpan DraftLifetime = TimeSpan.FromDays(30);
+
+    /// <summary>The two-digit suffix of a new order number. Replaceable, so that the tests can predict a number (release 1.5).</summary>
+    public static Func<int> SuffixSource = () => Random.Shared.Next(10, 100);
 
     public async Task<Order> CreateAsync(int customerId, string? promoCode, IEnumerable<(int ProductId, int Quantity)> lines,
         bool validateQuantity, CancellationToken ct = default)
@@ -110,6 +121,8 @@ public sealed class OrderService(IOrderFlowStore store, IEmailSender email, IClo
             throw new DomainException("Only a draft order can be placed.");
         if (order.Lines.Count == 0)
             throw new DomainException("An order needs at least one line before it can be placed.");
+        if (DateTime.UtcNow - order.CreatedAtUtc > DraftLifetime)
+            throw new DomainException("This draft is older than 30 days and has expired. Create a new order.");
         foreach (var line in order.Lines)
         {
             var product = line.Product ?? await store.GetProductAsync(line.ProductId, ct)
@@ -122,8 +135,11 @@ public sealed class OrderService(IOrderFlowStore store, IEmailSender email, IClo
         order.PlacedAtUtc = clock.UtcNow;
         var customer = order.Customer ?? await store.GetCustomerAsync(order.CustomerId, ct);
         if (customer is not null)
+        {
+            var totals = await TotalsAsync(order, ct);
             await email.SendAsync(customer.Email, $"Order {order.Number} confirmed",
-                $"Dear {customer.Name}, your order {order.Number} has been placed.", ct);
+                $"Dear {customer.Name}, your order {order.Number} has been placed. The amount due is {totals.Total:0.00}.", ct);
+        }
     }
 
     public async Task<Order> PayAsync(int orderId, CancellationToken ct = default)
@@ -185,7 +201,8 @@ public sealed class OrderService(IOrderFlowStore store, IEmailSender email, IClo
         return order;
     }
 
-    public async Task<bool> PromoAppliesAsync(Order order, CancellationToken ct = default)
+    /// <summary>Whether the first-order code earns its rate on this order: the code matches and no earlier order was placed.</summary>
+    public virtual async Task<bool> PromoAppliesAsync(Order order, CancellationToken ct = default)
     {
         if (!string.Equals(order.PromoCode, rules.PromoCode, StringComparison.OrdinalIgnoreCase))
             return false;
@@ -214,5 +231,5 @@ public sealed class OrderService(IOrderFlowStore store, IEmailSender email, IClo
         await store.GetOrderAsync(orderId, ct) ?? throw new NotFoundException("Order not found.");
 
     public static string NewNumber(DateTime utc) =>
-        $"OF-{utc:yyyyMMdd}-{utc:HHmmss}{Random.Shared.Next(10, 100)}";
+        $"OF-{utc:yyyyMMdd}-{utc:HHmmss}{SuffixSource():00}";
 }

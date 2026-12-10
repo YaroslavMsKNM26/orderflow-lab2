@@ -36,7 +36,7 @@ GET {{base}}/api/orders/17
 ###
 GET {{base}}/api/orders/17/invoice
 
-### Quote an intended order under the quote policy (release 1.4; a manager passes customerId)
+### Quote an intended order under the quote policy (release 1.4; a manager passes customerId; the response states the loyalty points since 1.5)
 POST {{base}}/api/quote
 Content-Type: application/json
 
