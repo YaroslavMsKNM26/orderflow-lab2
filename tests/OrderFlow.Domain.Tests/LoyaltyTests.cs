@@ -50,4 +50,12 @@ public class LoyaltyTests
 
         points.Should().Be(216, "108 full steps × the VIP multiplier 2");
     }
+
+    [Fact]
+    public void An_order_on_which_the_promo_code_counted_earns_no_points()
+    {
+        int points = Loyalty.PointsFor(QuoteWithNet(1020.00m), CustomerTier.Regular, promoApplied: true, Policy.Loyalty);
+
+        points.Should().Be(0, "one benefit at a time: the code earned its rate (Example 1 of the quote policy)");
+    }
 }
