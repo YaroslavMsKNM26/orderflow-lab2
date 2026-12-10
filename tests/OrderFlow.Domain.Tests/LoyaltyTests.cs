@@ -82,4 +82,12 @@ public class LoyaltyTests
 
         act.Should().Throw<ArgumentOutOfRangeException>().WithParameterName("quote");
     }
+
+    [Fact]
+    public void A_stapler_at_12_90_earns_one_point()
+    {
+        int points = Loyalty.PointsFor(QuoteWithNet(12.90m), CustomerTier.Regular, promoApplied: false, Policy.Loyalty);
+
+        points.Should().Be(1, "the policy example: one full step; the remainder 2.90 earns nothing");
+    }
 }
