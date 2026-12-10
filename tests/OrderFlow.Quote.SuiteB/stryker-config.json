@@ -1,5 +1,0 @@
-{
-  "stryker-config": {
-    "ignore-methods": [ "Debug.Assert" ]
-  }
-}
