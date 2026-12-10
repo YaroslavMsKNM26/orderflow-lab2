@@ -23,4 +23,15 @@ public class LoyaltyTests
 
         points.Should().Be(1, "a net amount of 10.00 is one full step of 10.00");
     }
+
+    [Theory]
+    [InlineData(1080.00, 108)] // 1080.00 / 10.00 = 108 full steps
+    [InlineData(19.99, 1)]     // one full step; the remainder 9.99 earns nothing
+    [InlineData(1085.50, 108)] // 108 full steps; the remainder 5.50 earns nothing
+    public void Every_full_step_of_net_earns_a_point_and_the_remainder_earns_nothing(decimal net, int expected)
+    {
+        int points = Loyalty.PointsFor(QuoteWithNet(net), CustomerTier.Regular, promoApplied: false, Policy.Loyalty);
+
+        points.Should().Be(expected);
+    }
 }
