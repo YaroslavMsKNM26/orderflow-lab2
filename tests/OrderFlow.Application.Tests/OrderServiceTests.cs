@@ -56,12 +56,11 @@ public class OrderServiceTests
 
     // ---- creating ----------------------------------------------------------------------------------------------------
 
-    [Fact]
+    [Fact] // NO ASSERTIONS LEFT after removing the Verify against a stub: candidate for deletion or a state assertion (task 3)
     public async Task Creating_an_order_asks_the_store_for_the_customer_exactly_once()
     {
         await Sut().CreateAsync(2, null, [(6, 1)], validateQuantity: true);
 
-        _store.Verify(s => s.GetCustomerAsync(2, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -71,8 +70,6 @@ public class OrderServiceTests
 
         _store.Verify(s => s.Add(order), Times.Once);
         _store.Verify(s => s.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
-        _store.Verify(s => s.GetProductAsync(6, It.IsAny<CancellationToken>()), Times.Once);
-        _store.Verify(s => s.GetProductAsync(8, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -80,7 +77,6 @@ public class OrderServiceTests
     {
         var order = await Sut().CreateAsync(2, null, [(6, 2), (6, 3)], validateQuantity: true);
 
-        _store.Verify(s => s.GetProductAsync(6, It.IsAny<CancellationToken>()), Times.Exactly(2));
         order.Lines.Should().ContainSingle().Which.Quantity.Should().Be(5);
     }
 
@@ -259,7 +255,6 @@ public class OrderServiceTests
         var totals = await Sut().TotalsAsync(order);
 
         totals.Discount.Should().Be(180.00m, "alice is a VIP: 15 % over the threshold");
-        _store.Verify(s => s.GetCustomerAsync(1, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
