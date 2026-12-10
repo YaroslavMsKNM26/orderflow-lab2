@@ -13,9 +13,12 @@ public static class Loyalty
 {
     public static int PointsFor(Quote quote, CustomerTier tier, bool promoApplied, LoyaltyRules rules)
     {
-        int points = (int)Math.Floor(quote.Net / rules.PointsStep);
+        int points = FullSteps(quote.Net, rules.PointsStep);
         if (tier == CustomerTier.VIP)
             points *= rules.VipMultiplier;
         return points;
     }
+
+    /// <summary>L1: one point for every full step of the net amount; the remainder earns nothing.</summary>
+    private static int FullSteps(decimal net, decimal step) => (int)Math.Floor(net / step);
 }
