@@ -98,3 +98,57 @@ public class PricingTests
         subtotal.Should().Be(1200.10m, "the added paper clip costs 0.10");
     }
 }
+
+public class PromoUnderTheThresholdTests
+{
+    // R2: under the threshold the promo code alone gives 5 %, the same for Regular and VIP.
+    [Theory]
+    [InlineData(500.00, CustomerTier.Regular, 25.00)]  // 500.00 × 0.05 = 25.00
+    [InlineData(500.00, CustomerTier.VIP, 25.00)]      // 500.00 × 0.05 = 25.00, no VIP rate under the threshold
+    [InlineData(1000.00, CustomerTier.Regular, 50.00)] // 1000.00 is not over the threshold: 1000.00 × 0.05 = 50.00
+    [InlineData(1000.00, CustomerTier.VIP, 50.00)]     // the same for VIP
+    public void Under_the_threshold_the_promo_code_alone_gives_5_percent_to_any_tier(decimal subtotal, CustomerTier tier, decimal expectedDiscount)
+    {
+        var lines = new List<OrderLine> { new() { ProductName = "Goods", UnitPrice = subtotal, Quantity = 1 } };
+
+        var totals = Pricing.Calculate(lines, tier, promoApplies: true, new PricingRules());
+
+        totals.Discount.Should().Be(expectedDiscount, "under the threshold only the 0.05 promo rate applies, whatever the tier");
+    }
+
+    [Theory]
+    [InlineData(CustomerTier.Regular)]
+    [InlineData(CustomerTier.VIP)]
+    public void Under_the_threshold_the_promo_rate_is_5_percent_for_any_tier(CustomerTier tier)
+    {
+        var rate = Pricing.DiscountRate(500m, tier, promoApplies: true, new PricingRules());
+
+        rate.Should().Be(0.05m, "500.00 is under the 1000.00 threshold, so no tier rate is added to the promo rate");
+    }
+}
+
+public class EmptyOrderTests
+{
+    // R4: an order without lines costs nothing: no subtotal, no discount, no shipping, no VAT, no total.
+    [Fact]
+    public void An_order_without_lines_has_all_totals_zero()
+    {
+        var noLines = new List<OrderLine>();
+
+        var totals = Pricing.Calculate(noLines, CustomerTier.Regular, promoApplies: false, new PricingRules());
+
+        totals.Should().BeEquivalentTo(new OrderTotals(0m, 0m, 0m, 0m, 0m, 0m),
+            o => o.ComparingByMembers<OrderTotals>(), "shipping is 0 for a non-positive amount, so nothing is charged");
+    }
+
+    [Fact]
+    public void An_order_without_lines_stays_at_zero_for_a_VIP_with_the_promo_code()
+    {
+        var noLines = new List<OrderLine>();
+
+        var totals = Pricing.Calculate(noLines, CustomerTier.VIP, promoApplies: true, new PricingRules());
+
+        totals.Should().BeEquivalentTo(new OrderTotals(0m, 0m, 0m, 0m, 0m, 0m),
+            o => o.ComparingByMembers<OrderTotals>(), "0.05 of a 0.00 subtotal is 0.00 and shipping on 0.00 is 0");
+    }
+}
