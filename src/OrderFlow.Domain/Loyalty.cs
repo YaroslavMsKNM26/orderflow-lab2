@@ -18,7 +18,7 @@ public static class Loyalty
         int points = FullSteps(quote.Net, rules.PointsStep);
         if (tier == CustomerTier.VIP)
             points *= rules.VipMultiplier;
-        return points;
+        return Math.Min(points, rules.MaxPoints);
     }
 
     /// <summary>L1: one point for every full step of the net amount; the remainder earns nothing.</summary>
