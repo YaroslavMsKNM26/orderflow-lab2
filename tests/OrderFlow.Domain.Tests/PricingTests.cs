@@ -13,69 +13,77 @@ public class PricingTests
         new OrderLine { ProductName = "Paper clip", UnitPrice = 0.10m, Quantity = 1 },
     };
 
-    [Fact]
-    public void A_regular_customer_gets_10_percent_off_an_order_of_1200()
+    /// <summary>A one-line order whose subtotal is exactly <paramref name="subtotal"/>.</summary>
+    private static List<OrderLine> OrderOf(decimal subtotal) => new()
     {
-        var sut = StandardOrder();
+        new OrderLine { ProductName = "Goods", UnitPrice = subtotal, Quantity = 1 },
+    };
 
-        var totals = Pricing.Calculate(sut, CustomerTier.Regular, promoApplies: false, new PricingRules());
+    // Rate by tier and subtotal: the threshold itself and the smallest amount over it, in cents.
+    [Theory]
+    [InlineData(999.99, CustomerTier.Regular, 0.00)]
+    [InlineData(1000.00, CustomerTier.Regular, 0.00)]
+    [InlineData(1000.01, CustomerTier.Regular, 0.10)]
+    [InlineData(1200.00, CustomerTier.Regular, 0.10)]
+    [InlineData(999.99, CustomerTier.VIP, 0.00)]
+    [InlineData(1000.00, CustomerTier.VIP, 0.00)]
+    [InlineData(1000.01, CustomerTier.VIP, 0.15)]
+    [InlineData(1200.00, CustomerTier.VIP, 0.15)]
+    public void The_discount_rate_depends_on_the_tier_and_on_a_subtotal_over_1000(decimal subtotal, CustomerTier tier, decimal expectedRate)
+    {
+        var rate = Pricing.DiscountRate(subtotal, tier, promoApplies: false, new PricingRules());
 
-        Assert.Equal(120.00m, totals.Discount);
-        Assert.Equal(1080.00m, totals.Net);
+        Assert.Equal(expectedRate, rate);
     }
 
     [Fact]
-    public void A_VIP_customer_gets_15_percent_off_an_order_of_1200()
+    public void A_VIP_customer_with_the_promo_code_gets_a_20_percent_rate_over_the_threshold()
     {
-        var sut = StandardOrder();
+        var rate = Pricing.DiscountRate(1200m, CustomerTier.VIP, promoApplies: true, new PricingRules());
 
-        var totals = Pricing.Calculate(sut, CustomerTier.VIP, promoApplies: false, new PricingRules());
-
-        Assert.Equal(180.00m, totals.Discount);
-        Assert.Equal(1020.00m, totals.Net);
+        Assert.Equal(0.20m, rate);
     }
 
-    [Fact]
-    public void A_VIP_customer_with_the_promo_code_gets_20_percent_off_an_order_of_1200()
+    // Shipping by amount: the free-shipping threshold itself and the smallest amount over it.
+    [Theory]
+    [InlineData(0.00, 0)]
+    [InlineData(100.00, 50)]
+    [InlineData(1500.00, 50)]
+    [InlineData(2000.00, 50)]
+    [InlineData(2000.01, 0)]
+    [InlineData(2500.00, 0)]
+    public void Shipping_costs_50_up_to_2000_and_is_free_over_it(decimal amount, decimal expectedShipping)
     {
-        var sut = StandardOrder();
+        var shipping = Pricing.ShippingFor(amount, new PricingRules());
 
-        var totals = Pricing.Calculate(sut, CustomerTier.VIP, promoApplies: true, new PricingRules());
-
-        Assert.Equal(240.00m, totals.Discount);
-        Assert.Equal(960.00m, totals.Net);
+        Assert.Equal(expectedShipping, shipping);
     }
 
-    [Fact]
-    public void Shipping_costs_50_on_an_amount_of_100()
+    // Whole orders: the lines are objects, so they come from a static member rather than [InlineData].
+    public static TheoryData<string, List<OrderLine>, CustomerTier, bool, OrderTotals> Orders => new()
     {
-        var shipping = Pricing.ShippingFor(100m, new PricingRules());
+        { "regular, 1200.00", StandardOrder(), CustomerTier.Regular, false,
+          new OrderTotals(1200.00m, 120.00m, 50m, 1080.00m, 226.00m, 1356.00m) },
+        { "VIP, 1200.00", StandardOrder(), CustomerTier.VIP, false,
+          new OrderTotals(1200.00m, 180.00m, 50m, 1020.00m, 214.00m, 1284.00m) },
+        { "VIP with promo, 1200.00", StandardOrder(), CustomerTier.VIP, true,
+          new OrderTotals(1200.00m, 240.00m, 50m, 960.00m, 202.00m, 1212.00m) },
+        { "regular, exactly 1000.00", OrderOf(1000.00m), CustomerTier.Regular, false,
+          new OrderTotals(1000.00m, 0m, 50m, 1000.00m, 210.00m, 1260.00m) },
+        { "regular, 1000.01", OrderOf(1000.01m), CustomerTier.Regular, false,
+          new OrderTotals(1000.01m, 100.00m, 50m, 900.01m, 190.00m, 1140.01m) },
+    };
 
-        Assert.Equal(50m, shipping);
-    }
-
-    [Fact]
-    public void Shipping_costs_50_on_an_amount_of_1500()
+    [Theory]
+    [MemberData(nameof(Orders))]
+    public void An_order_costs_its_subtotal_less_the_discount_plus_shipping_and_VAT(
+        string order, List<OrderLine> lines, CustomerTier tier, bool promo, OrderTotals expected)
     {
-        var shipping = Pricing.ShippingFor(1500m, new PricingRules());
+        _ = order; // the order's name shows in the test name when the row fails
 
-        Assert.Equal(50m, shipping);
-    }
+        var totals = Pricing.Calculate(lines, tier, promo, new PricingRules());
 
-    [Fact]
-    public void Shipping_is_free_on_an_amount_of_2500()
-    {
-        var shipping = Pricing.ShippingFor(2500m, new PricingRules());
-
-        Assert.Equal(0m, shipping);
-    }
-
-    [Fact]
-    public void Shipping_is_free_on_an_amount_of_3000()
-    {
-        var shipping = Pricing.ShippingFor(3000m, new PricingRules());
-
-        Assert.Equal(0m, shipping);
+        Assert.Equal(expected, totals);
     }
 
     [Fact]
@@ -87,24 +95,5 @@ public class PricingTests
         var subtotal = Pricing.Subtotal(lines);
 
         Assert.Equal(1200.10m, subtotal);
-    }
-
-    [Fact]
-    public void A_VIP_customer_with_the_promo_code_gets_a_20_percent_rate_over_the_threshold()
-    {
-        var rate = Pricing.DiscountRate(1200m, CustomerTier.VIP, promoApplies: true, new PricingRules());
-
-        Assert.Equal(0.20m, rate);
-    }
-
-    [Fact]
-    public void A_regular_order_of_1200_costs_1356_with_shipping_and_VAT()
-    {
-        var sut = StandardOrder();
-
-        var totals = Pricing.Calculate(sut, CustomerTier.Regular, promoApplies: false, new PricingRules());
-
-        // 1200 − 120 discount = 1080 net; + 50 shipping; VAT 20 % of 1130 = 226; total 1356.
-        Assert.Equal(new OrderTotals(Subtotal: 1200.00m, Discount: 120.00m, Shipping: 50m, Net: 1080.00m, Vat: 226.00m, Total: 1356.00m), totals);
     }
 }
