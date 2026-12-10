@@ -13,6 +13,8 @@ public static class Loyalty
 {
     public static int PointsFor(Quote quote, CustomerTier tier, bool promoApplied, LoyaltyRules rules)
     {
+        if (quote.Net >= rules.PointsStep)
+            return 1;
         return 0;
     }
 }
