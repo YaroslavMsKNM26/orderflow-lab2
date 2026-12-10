@@ -182,14 +182,18 @@ public static class ApiEndpoints
             }
             else customerId = me.CustomerId!.Value;
             var customer = await store.GetCustomerAsync(customerId) ?? throw new NotFoundException("Customer not found.");
+            var rules = new QuoteRules();
             var basket = new Basket();
             foreach (var l in req.Lines ?? [])
             {
                 var product = await store.GetProductAsync(l.ProductId) ?? throw new NotFoundException("Product not found.");
+                // Validation at the system boundary: the request is outside input, the basket's pre-condition is not.
+                if (l.Quantity < 1 || l.Quantity > rules.MaxQuantity)
+                    return BadRequest($"The quantity of {product.Name} must be between 1 and {rules.MaxQuantity}.");
                 basket.Add(product, l.Quantity);
             }
             bool isFirstOrder = await store.CountPlacedOrdersAsync(customerId, 0, clock.UtcNow) == 0;
-            var quote = basket.QuoteFor(customer.Tier, req.PromoCode, isFirstOrder, new QuoteRules());
+            var quote = basket.QuoteFor(customer.Tier, req.PromoCode, isFirstOrder, rules);
             return Results.Ok(QuoteDto.From(basket, quote));
         }).RequireAuthorization().WithSummary("Quote an intended order under the quote policy (release 1.4)").AddEndpointFilter<DomainErrorFilter>();
 
