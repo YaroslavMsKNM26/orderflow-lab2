@@ -50,3 +50,7 @@ Release 1.1 contains no functional changes. It adds the diagnostics that were re
 ## What is new in release 1.2
 
 Release 1.2 contains no functional changes. The source now includes a unit-test project for the pricing rules, `tests/OrderFlow.Domain.Tests`, started by the previous maintainer, and the continuous-integration workflow that runs all tests on every change.
+
+## What is new in release 1.3
+
+Release 1.3 contains no visible functional change. It delivers the **quote engine**, the domain component that implements the commercial policy approved for quotes; the policy is specified in `QUOTE_POLICY.md`. The quote page and the API operation follow in the next release. Orders keep the discount and shipping rules above until then.
