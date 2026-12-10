@@ -3,11 +3,12 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using OrderFlow.Application;
 using OrderFlow.Domain;
+using OrderFlow.Infrastructure;
 
 namespace OrderFlow.Api.Pages.Orders;
 
 [Authorize]
-public class DetailsModel(IOrderFlowStore store, OrderService orders, VariantOptions variant, PricingRules rules) : PageModel
+public class DetailsModel(IOrderFlowStore store, OrderService orders, VariantOptions variant, PricingRules rules, DispatchService dispatch) : PageModel
 {
     public Order Order { get; set; } = new();
     public OrderTotals Totals { get; set; }
@@ -65,6 +66,12 @@ public class DetailsModel(IOrderFlowStore store, OrderService orders, VariantOpt
     {
         if (!User.IsInRole("manager")) return Forbid();
         return await Act(id, () => orders.ShipAsync(id), "Order marked as shipped.");
+    }
+
+    public async Task<IActionResult> OnPostDispatchAsync(int id)
+    {
+        if (!User.IsInRole("manager")) return Forbid();
+        return await Act(id, () => dispatch.DispatchAsync(id), "Order handed to the carrier. The customer has been sent the tracking number.");
     }
 
     public Task<IActionResult> OnPostCancelAsync(int id) =>

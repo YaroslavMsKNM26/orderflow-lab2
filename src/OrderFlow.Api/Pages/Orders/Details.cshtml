@@ -18,6 +18,16 @@
             @if (o.CancelledAtUtc is not null) { <text>Cancelled @o.CancelledAtUtc.Value.ToString("yyyy-MM-dd HH:mm") UTC<br /></text> }
             @if (o.PromoCode is not null) { <text>Promo code: @o.PromoCode (@(Model.PromoApplied ? "applied" : "not applicable"))</text> }
         </p>
+        @if (o.Shipment is { } sh)
+        {
+            <h2>Shipment</h2>
+            <p class="muted">
+                Tracking number <strong>@sh.TrackingNumber</strong><br />
+                @sh.Parcels parcel(s), @sh.ServiceLevel<br />
+                Handed to the carrier @sh.DispatchedAtUtc.ToString("yyyy-MM-dd HH:mm") UTC<br />
+                Expected delivery by <strong>@sh.PromisedDeliveryDate.ToString("yyyy-MM-dd")</strong>
+            </p>
+        }
     </div>
     <div class="card">
         <h2>Totals</h2>
@@ -86,7 +96,8 @@
     {
         @if (User.IsInRole("manager"))
         {
-            <form method="post" asp-page-handler="Ship"><button type="submit">Mark as shipped</button></form>
+            <form method="post" asp-page-handler="Dispatch"><button type="submit">Dispatch through the carrier</button></form>
+            <form method="post" asp-page-handler="Ship"><button type="submit" class="secondary">Mark as shipped (collected)</button></form>
         }
         <a class="btn secondary" href="/Orders/@o.Id/Invoice">View invoice</a>
         <form method="post" asp-page-handler="Cancel"><button type="submit" class="danger">Cancel order</button></form>

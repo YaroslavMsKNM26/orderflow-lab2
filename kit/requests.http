@@ -88,3 +88,18 @@ GET {{base}}/api/log
 
 ### Log out
 POST {{base}}/api/auth/logout
+
+### Release 1.6 — dispatch a paid order through the carrier (manager)
+POST {{base}}/api/orders/2/dispatch
+
+### The paid orders waiting for dispatch (manager)
+GET {{base}}/api/dispatch/queue
+
+### The consignments the carrier sandbox accepted (manager)
+GET {{base}}/api/carrier/consignments
+
+### The carrier sandbox itself (what the dispatch step calls)
+POST {{base}}/carrier/consignments
+Content-Type: application/json
+
+{ "reference": "OF-TEST", "parcels": 1, "service": "standard", "name": "Test", "address": "Nowhere 1, Kyiv, Ukraine" }

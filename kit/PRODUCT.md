@@ -55,6 +55,10 @@ Release 1.2 contains no functional changes. The source now includes a unit-test 
 
 Release 1.3 contains no visible functional change. It delivers the **quote engine**, the domain component that implements the commercial policy approved for quotes; the policy is specified in `QUOTE_POLICY.md`. The quote page and the API operation follow in the next release. Orders keep the discount and shipping rules above until then.
 
+## What is new in release 1.6
+
+A paid order is **dispatched** through the carrier: the warehouse manager hands it over from the order page, the carrier answers with a tracking number, the order is marked shipped, and the customer receives the tracking number and the promised delivery date by e-mail. The promised date follows the dispatch policy in `DISPATCH_POLICY.md`: collection on business days at a cut-off hour, standard or express transit, extra days abroad. The order page and `GET /api/orders/{id}` show the shipment. A paid order collected in person is still marked shipped by hand. The queue of paid orders waiting for dispatch is at `GET /api/dispatch/queue`. Until the carrier account is opened, the application hosts a sandbox of the carrier's booking service.
+
 ## What is new in release 1.5
 
 A **draft order expires** thirty days after it was created: it stays in the list, but it cannot be placed any more, and the customer is asked to create a new order. The **confirmation e-mail** states the amount due. A quote now states the **loyalty points** the order would earn, under the policy in `LOYALTY_POLICY.md`. The quote operation refuses a quantity under 1 with a message that names the product.

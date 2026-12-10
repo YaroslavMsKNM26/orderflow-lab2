@@ -59,6 +59,8 @@ public class Order
     public DateTime? CancelledAtUtc { get; set; }
     public List<OrderLine> Lines { get; set; } = new();
     public Invoice? Invoice { get; set; }
+    /// <summary>The carrier consignment of a dispatched order (release 1.6); null until the order is dispatched.</summary>
+    public Shipment? Shipment { get; set; }
 }
 
 public class Invoice
@@ -76,4 +78,17 @@ public class Invoice
     public decimal Net { get; set; }
     public decimal Vat { get; set; }
     public decimal Total { get; set; }
+}
+
+/// <summary>A consignment handed to the carrier (release 1.6). One per order.</summary>
+public class Shipment
+{
+    public int Id { get; set; }
+    public int OrderId { get; set; }
+    public Order? Order { get; set; }
+    public string TrackingNumber { get; set; } = "";
+    public int Parcels { get; set; }
+    public string ServiceLevel { get; set; } = "";
+    public DateTime DispatchedAtUtc { get; set; }
+    public DateOnly PromisedDeliveryDate { get; set; }
 }

@@ -1,3 +1,5 @@
+using OrderFlow.Domain;
+
 namespace OrderFlow.Application;
 
 /// <summary>
@@ -50,6 +52,23 @@ public sealed class VariantOptions
 
     public MidpointRounding InvoiceRounding =>
         InvoiceUsesBankersRounding ? MidpointRounding.ToEven : MidpointRounding.AwayFromZero;
+
+    /// <summary>
+    /// Release 1.6: the dispatch policy's parameters of this installation (kit/DISPATCH_POLICY.md): the collection
+    /// cut-off hour H, the express threshold E and the extra transit days X for an international delivery.
+    /// </summary>
+    public DispatchRules DispatchRules => DispatchRulesFor(Number);
+
+    public static DispatchRules DispatchRulesFor(int number)
+    {
+        int n = Math.Clamp(number, 1, 30) - 1;
+        return new DispatchRules
+        {
+            CutOffHour = 12 + n % 5,
+            ExpressThreshold = 1500m + 500m * (n / 5 % 3),
+            InternationalExtraDays = 2 + n / 15,
+        };
+    }
 
     public static readonly string[] AllIds =
         ["D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11", "D12", "D13", "D14"];

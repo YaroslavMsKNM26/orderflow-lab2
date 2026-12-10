@@ -71,6 +71,17 @@ public class SmokeTests : IClassFixture<OrderFlowFactory>
     }
 
     [Fact]
+    public async Task Carrier_sandbox_books_a_consignment()
+    {
+        var client = _factory.CreateClient();
+        var response = await client.PostAsJsonAsync("/carrier/consignments",
+            new { reference = "OF-TEST", parcels = 1, service = "standard", name = "Test", address = "Nowhere 1, Kyiv, Ukraine" });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var booking = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.StartsWith("NP", booking.GetProperty("trackingNumber").GetString());
+    }
+
+    [Fact]
     public async Task Unknown_order_returns_404()
     {
         var client = await LoggedInAsync("manager");

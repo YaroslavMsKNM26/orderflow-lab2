@@ -33,9 +33,14 @@ public record CustomerDto(int Id, string Name, string Email, string Address, str
 
 public record LineDto(int ProductId, string ProductName, decimal UnitPrice, int Quantity, double LineTotal);
 public record TotalsDto(double Subtotal, double Discount, double Shipping, double Net, double Vat, double Total);
+public record ShipmentDto(string TrackingNumber, int Parcels, string ServiceLevel, DateTime DispatchedAtUtc, DateOnly PromisedDeliveryDate)
+{
+    public static ShipmentDto? From(Shipment? s) =>
+        s is null ? null : new(s.TrackingNumber, s.Parcels, s.ServiceLevel, s.DispatchedAtUtc, s.PromisedDeliveryDate);
+}
 public record OrderDto(int Id, string Number, int CustomerId, string CustomerName, string Status, string? PromoCode, bool PromoApplied,
     DateTime CreatedAtUtc, DateTime? PlacedAtUtc, DateTime? PaidAtUtc, DateTime? ShippedAtUtc, DateTime? CancelledAtUtc,
-    List<LineDto> Lines, TotalsDto Totals);
+    List<LineDto> Lines, TotalsDto Totals, ShipmentDto? Shipment);
 public record PageDto<T>(List<T> Items, int Page, int PageSize, int Total, int TotalPages);
 public record InvoiceDto(string Number, DateTime IssuedAtUtc, string OrderNumber, string BillToName, string BillToAddress,
     List<LineDto> Lines, TotalsDto Totals);
@@ -148,6 +153,20 @@ public static class ApiEndpoints
             Results.Ok(await ToDto(await orders.ShipAsync(id), orders, variant)))
             .RequireAuthorization("Manager").WithSummary("Ship a paid order (manager)").AddEndpointFilter<DomainErrorFilter>();
 
+        // Release 1.6 — dispatch through the carrier
+        api.MapPost("/orders/{id:int}/dispatch", async (int id, DispatchService dispatch, OrderService orders, VariantOptions variant) =>
+        {
+            await dispatch.DispatchAsync(id);
+            return Results.Ok(await ToDto(await orders.RequireAsync(id), orders, variant));
+        }).RequireAuthorization("Manager").WithSummary("Dispatch a paid order through the carrier (manager; release 1.6)").AddEndpointFilter<DomainErrorFilter>();
+
+        api.MapGet("/dispatch/queue", async (DispatchService dispatch, OrderService orders, VariantOptions variant) =>
+        {
+            var dtos = new List<OrderDto>();
+            foreach (var o in await dispatch.QueueAsync()) dtos.Add(await ToDto(o, orders, variant));
+            return Results.Ok(dtos);
+        }).RequireAuthorization("Manager").WithSummary("The paid orders waiting for dispatch, oldest payment first (manager; release 1.6)");
+
         api.MapPost("/orders/{id:int}/cancel", async (int id, HttpContext http, OrderService orders, VariantOptions variant) =>
         {
             var me = CurrentUser.From(http.User);
@@ -200,14 +219,18 @@ public static class ApiEndpoints
         // Release 1.1 — diagnostics
         var diag = app.MapGroup("/api").WithTags("Diagnostics");
 
-        diag.MapPost("/test/reset", async (IOrderFlowStore store, Outbox outbox, OrdersListCache cache, RequestLog log) =>
+        diag.MapPost("/test/reset", async (IOrderFlowStore store, Outbox outbox, OrdersListCache cache, RequestLog log, CarrierSandbox sandbox) =>
         {
             await store.ResetAsync();
             outbox.Clear();
             cache.Clear();
             log.Clear();
+            sandbox.Clear();
             return Results.Ok(new { message = "Demo data restored." });
-        }).RequireAuthorization("Manager").WithSummary("Restore the demo data; clear the outbox, the list cache and the request log (manager)");
+        }).RequireAuthorization("Manager").WithSummary("Restore the demo data; clear the outbox, the list cache, the request log and the carrier sandbox (manager)");
+
+        diag.MapGet("/carrier/consignments", (CarrierSandbox sandbox) => Results.Ok(sandbox.Snapshot()))
+            .RequireAuthorization("Manager").WithSummary("The consignments booked with the carrier sandbox since start-up or the last reset, newest first (manager; release 1.6)");
 
         diag.MapGet("/outbox", (Outbox outbox) => Results.Ok(outbox.Snapshot()))
             .RequireAuthorization().WithSummary("Copies of the e-mails sent since start-up or the last reset, newest first");
@@ -235,7 +258,8 @@ public static class ApiEndpoints
         var totals = await orders.TotalsAsync(o);
         var promo = await orders.PromoAppliesAsync(o);
         return new OrderDto(o.Id, o.Number, o.CustomerId, o.Customer?.Name ?? "", o.Status.ToString(), o.PromoCode, promo,
-            o.CreatedAtUtc, o.PlacedAtUtc, o.PaidAtUtc, o.ShippedAtUtc, o.CancelledAtUtc, Lines(o, variant), Totals(o, totals, variant));
+            o.CreatedAtUtc, o.PlacedAtUtc, o.PaidAtUtc, o.ShippedAtUtc, o.CancelledAtUtc, Lines(o, variant), Totals(o, totals, variant),
+            ShipmentDto.From(o.Shipment));
     }
 
     private static List<LineDto> Lines(Order o, VariantOptions variant) =>

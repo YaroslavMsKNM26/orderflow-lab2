@@ -27,13 +27,13 @@ public sealed class EfStore(OrderFlowDbContext db, PricingRules rules, VariantOp
         db.Customers.FirstOrDefaultAsync(c => c.Id == id, ct);
 
     public Task<Order?> GetOrderAsync(int id, CancellationToken ct = default) =>
-        db.Orders.Include(o => o.Customer).Include(o => o.Lines).ThenInclude(l => l.Product).Include(o => o.Invoice)
+        db.Orders.Include(o => o.Customer).Include(o => o.Lines).ThenInclude(l => l.Product).Include(o => o.Invoice).Include(o => o.Shipment)
             .FirstOrDefaultAsync(o => o.Id == id, ct);
 
     public async Task<(List<Order> Items, int Total)> SearchOrdersAsync(
         int? customerId, string? q, bool caseSensitive, int page, int pageSize, CancellationToken ct = default)
     {
-        IQueryable<Order> query = db.Orders.Include(o => o.Customer).Include(o => o.Lines).Include(o => o.Invoice);
+        IQueryable<Order> query = db.Orders.Include(o => o.Customer).Include(o => o.Lines).Include(o => o.Invoice).Include(o => o.Shipment);
         if (customerId is not null)
             query = query.Where(o => o.CustomerId == customerId);
         if (!string.IsNullOrWhiteSpace(q))
@@ -65,7 +65,7 @@ public sealed class EfStore(OrderFlowDbContext db, PricingRules rules, VariantOp
     public async Task ResetAsync(CancellationToken ct = default)
     {
         await db.Database.ExecuteSqlRawAsync(
-            "DELETE FROM OrderLines; DELETE FROM Invoices; DELETE FROM Orders; DELETE FROM Users; " +
+            "DELETE FROM Shipments; DELETE FROM OrderLines; DELETE FROM Invoices; DELETE FROM Orders; DELETE FROM Users; " +
             "DELETE FROM Customers; DELETE FROM Products; DELETE FROM sqlite_sequence;", ct);
         db.ChangeTracker.Clear();
         SeedData.EnsureSeeded(db, rules, variant.InvoiceRounding);

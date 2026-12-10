@@ -227,5 +227,5 @@ public sealed class OrderService(IOrderFlowStore store, IEmailSender email, IClo
         await store.GetOrderAsync(orderId, ct) ?? throw new NotFoundException("Order not found.");
 
     public static string NewNumber(DateTime utc) =>
-        $"OF-{utc:yyyyMMdd}-{utc:HHmmss}{Random.Shared.Next(10, 100):00}";
+        $"OF-{utc:yyyyMMdd}-{utc:HHmmss}{Random.Shared.Next(10, 100)}";
 }

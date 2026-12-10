@@ -17,6 +17,7 @@ var variant = VariantOptions.FromEnvironment();
 var rules = new PricingRules { ThresholdInclusive = variant.DiscountThresholdInclusive };
 builder.Services.AddSingleton(variant);
 builder.Services.AddSingleton(rules);
+builder.Services.AddSingleton(variant.DispatchRules);                       // release 1.6
 
 var dbPath = Environment.GetEnvironmentVariable("ORDERFLOW_DB")
              ?? builder.Configuration["OrderFlow:DatabasePath"]
@@ -31,6 +32,11 @@ builder.Services.AddSingleton<Outbox>();
 builder.Services.AddSingleton<OrdersListCache>();
 builder.Services.AddSingleton<StockGate>();
 builder.Services.AddSingleton<RequestLog>();
+builder.Services.AddSingleton<CarrierSandbox>();                            // release 1.6: the carrier stand-in
+var carrierUrl = Environment.GetEnvironmentVariable("ORDERFLOW_CARRIER_URL")
+                 ?? builder.Configuration["Carrier:BaseUrl"]
+                 ?? (builder.Configuration["Urls"] ?? "http://localhost:5000").Split(';')[0].TrimEnd('/') + "/carrier/";
+builder.Services.AddHttpClient<DispatchService>(c => c.BaseAddress = new Uri(carrierUrl));
 
 builder.Services.AddRazorPages();
 builder.Services.AddEndpointsApiExplorer();
@@ -88,6 +94,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapRazorPages();
 app.MapApi();
+app.MapCarrierSandbox();
 
 app.Run();
 
