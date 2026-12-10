@@ -13,6 +13,8 @@ public static class Loyalty
 {
     public static int PointsFor(Quote quote, CustomerTier tier, bool promoApplied, LoyaltyRules rules)
     {
+        if (quote.Net < 0m)
+            throw new ArgumentOutOfRangeException(nameof(quote), quote.Net, "The net amount of a quote is never negative.");
         if (promoApplied)
             return 0;
         int points = FullSteps(quote.Net, rules.PointsStep);
