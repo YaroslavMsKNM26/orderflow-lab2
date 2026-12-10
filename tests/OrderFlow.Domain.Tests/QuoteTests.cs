@@ -267,7 +267,16 @@ public class QuoteTests
 
         var act = () => QuoteFor(lines);
 
-        act.Should().Throw<DomainException>("catalogue prices are never negative");
+        act.Should().Throw<DomainException>("catalogue prices are never negative").WithMessage("*Stapler*");
+    }
+
+    [Fact] // M1: found by mutation testing; 0.00 is the point on the boundary of "never negative"
+    public void A_free_item_with_a_unit_price_of_zero_is_accepted()
+    {
+        var quote = QuoteFor(new List<OrderLine> { Line("Sample", 0.00m, 1) });
+
+        // nothing to pay for the goods, but the parcel still ships: 50.00 + VAT 10.00
+        quote.Should().BeEquivalentTo(new Quote(0m, 0m, 0m, 1, 50m, 10.00m, 60.00m), o => o.ComparingByMembers<Quote>());
     }
 
     private static List<OrderLine> Example1Lines() => new()
